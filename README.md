@@ -17,7 +17,7 @@ Codex did most of the development work on MutTile. The maintainer has limited ti
 Download the `.whl` file from this repository’s **Releases** page. In the **ChimeraX command line**, run the following, replacing the quoted argument with the path to the downloaded file. Paths may contain spaces.
 
 ```text
-toolshed install "path/to/chimerax_muttile-0.3.1-py3-none-any.whl"
+toolshed install "path/to/chimerax_muttile-0.4.0-py3-none-any.whl"
 ```
 
 Open **Tools → General → MutTile** or **Tools → Volume Data → MutTile**. Both entries open the same panel. The panel uses Chinese for Chinese system UI locales and English otherwise.
@@ -35,7 +35,7 @@ The bundle is pure Python and uses the libraries included with ChimeraX. The sup
 For example, if structures #1 and #3 are paired with maps #2 and #4:
 
 ```text
-muttile models #1,3 ref #1 maps #1=#2,#3=#4 site /A:120,/A:168 mode all radius 5
+muttile models #1,3 ref #1 maps #1=#2,#3=#4 site /A:120,/A:168 mode all radius 4 flank 3 mapRange 2.5
 muttile next
 muttile prev
 muttile reset
@@ -47,8 +47,13 @@ muttile clear
 | models, maps | Omit models to use all source structures. Give one explicit structure=map assignment per selected structure. |
 | ref, site | Reference structure (by default, the first selected ID in numeric order) and comma-separated reference sites. Chain IDs, negative residue numbers and insertion codes are supported. |
 | align, tile | Both default to true. Matchmaker aligns copies and carries the paired maps with them. With align false, supply prealigned structures and matching residue IDs. With tile false, compare in a shared reference frame. |
-| mode, radius | Use current or all. The default radius is 5 Å from any atom of the target residue. The displayed atomic neighborhood includes whole residues. |
+| mode | Use current for one site or all for every listed site. |
+| radius | Select whole amino acids with any atom within 4 Å of any target-residue atom by default. This includes spatial neighbors from other chains. |
+| flank | Extend each selected peptide segment by 3 residues at each end by default. Extension follows the same chain, including insertion codes, and stops at a backbone break or terminus. Use 0 to disable. |
+| mapRange | Keep source-map voxels within 2.5 Å of any atom in the final selection by default. Values outside the zone are zero. |
 | hbonds, contacts | Optional local interaction lines. Chain-break guides are hidden in the preview. |
+
+Each populated site gets its own in-memory volume using the voxel mask from [ChimeraX volume zone](https://www.rbvi.ucsf.edu/chimerax/docs/user/commands/volume.html#zone) with `newMap true minimalBounds true`. Model IDs are assigned automatically. No intermediate MRC file is needed. To export a local map, use the preview volume’s ID with `save local.mrc models #ID` before restoring the scene.
 
 MutTile logs residue correspondences so that you can check chain assignments and numbering changes. Different maps can have different noise levels and scales. Compare absolute intensities only after establishing comparable scaling and contours.
 
@@ -71,6 +76,7 @@ After installing the wheel, use a **separate empty ChimeraX session** for each i
 | `runscript "path/to/tests/verify_menu.py"` | Both menu entries open one tool in GUI mode. |
 | `runscript "path/to/tests/verify_chimerax.py"` | Prints MUTTILE_INTEGRATION_PASS for command, coordinate, contour and scene-restoration checks. |
 | `runscript "path/to/tests/verify_multisite.py"` | Prints MUTTILE_4XN_PASS for a four-model grid with two sites more than 60 Å apart. |
+| `runscript "path/to/tests/verify_zone.py"` | Checks residue selection across chains, gaps and insertions, then compares local voxels and an exported MRC against native volume zone. |
 | `runscript "path/to/tests/demo.py"` | Opens an interactive two-model synthetic example. |
 
 The coordinate transforms and site-mapping tolerances are documented in [SPEC.md](SPEC.md) (Chinese).

@@ -15,7 +15,7 @@ from chimerax.mut_tile.cmd import originals
 
 
 def verify():
-    pairs = fixtures(session)
+    pairs = fixtures(session, length=24)
     (r, a), (m, b) = pairs
     # Check that a source mesh with its own alpha stays untouched.
     b.surfaces[0].show_mesh = True
@@ -56,13 +56,13 @@ def verify():
         for i,((g,_,_,title), (model,vol)) in enumerate(zip(s.panels,pairs)):
             c = next(x for x in g.child_models() if isinstance(x,AtomicStructure))
             v = next(x for x in g.child_models() if isinstance(x,Volume))
-            assert v.data.full_data is vol.data and any(j<k for j,k in zip(v.data.size,vol.data.size))
+            assert v.data is not vol.data and any(j<k for j,k in zip(v.data.size,vol.data.size))
             surface, source_surface = v.surfaces[0], vol.surfaces[0]
             assert not surface.show_mesh and surface.display_style == surface.Solid
             np.testing.assert_allclose(surface.rgba, (*source_surface.rgba[:3], 0.40), atol=1e-6)
             assert (source_surface.show_mesh,source_surface.rgba,source_surface.level) == original_styles[i]
             assert surface.level == original_styles[i][2]
-            assert v.surfaces[0].triangle_mask.any(), title
+            assert surface.triangles is not None and len(surface.triangles), title
             src = model.find_residue('B' if i else 'A',numbers[i]).find_atom('CA')
             cp = c.find_residue('B' if i else 'A',numbers[i]).find_atom('CA')
             orig = vol.scene_position.inverse()*src.scene_coord
@@ -110,7 +110,7 @@ def verify():
         assert c.num_bonds and c.bonds.displays.all()
     # Retain two discontinuous one-residue fragments. ChimeraX generates a
     # missing-structure bridge in each crop, but neither may be rendered.
-    run(session, cmd.replace('/A:120,/A:121', '/A:117,/A:125') + ' radius 1 mode all tile false')
+    run(session, cmd.replace('/A:120,/A:121', '/A:117,/A:125') + ' radius 1 flank 0 mode all tile false')
     check_for_changes(session)
     if session.ui.is_gui:
         run(session, 'wait 2')
@@ -140,7 +140,11 @@ def verify():
         tool.entry.setText('/A:120,/A:121')
         tool.add_sites()
         tool.navigate(-1)
+        tool.radius.setValue(4.5)
+        tool.flank.setValue(2)
+        tool.map_range.setValue(3.0)
         tool.apply()
+        assert (s.options['radius'], s.options['flank'], s.options['map_range']) == (4.5, 2, 3)
         assert '/A:120' in tool.status.text()
         assert len(s.labels)==2
         tool.all.setChecked(True)

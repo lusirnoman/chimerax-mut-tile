@@ -3,6 +3,11 @@ import re
 from typing import NamedTuple
 
 
+DEFAULT_RADIUS = 4.0
+DEFAULT_FLANK = 3
+DEFAULT_MAP_RANGE = 2.5
+
+
 class Site(NamedTuple):
     chain: str
     number: int

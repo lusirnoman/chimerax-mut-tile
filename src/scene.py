@@ -91,7 +91,7 @@ class Comparison:
             rows = math.ceil(n / cols)
         layout_changed = (old is None or (rows, cols) != (self.rows, self.cols) or
                           options['models'] != self.options['models'] or
-                          options['tile'] != self.options['tile'] or options['mode'] != self.options['mode'])
+                          any(options[k] != self.options[k] for k in ('tile', 'mode', 'radius', 'flank', 'map_range')))
         self.remove_labels()
         self.root, self.panels, self.options, self.index = root, panels, options, index
         if old is not None:

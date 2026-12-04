@@ -18,7 +18,7 @@ x -= x.dot(z)*z
 x /= np.linalg.norm(x)
 y = np.cross(z,x)
 cam.position = Place(axes=[x,y,z], origin=cam.position.origin())
-run(session, f"muttile models #{r.id_string},{m.id_string} ref {r.atomspec} maps {r.atomspec}={a.atomspec},{m.atomspec}={b.atomspec} site /A:120,/A:121 radius 3.5")
+run(session, f"muttile models #{r.id_string},{m.id_string} ref {r.atomspec} maps {r.atomspec}={a.atomspec},{m.atomspec}={b.atomspec} site /A:120,/A:121")
 run(session,'zoom 1.48')
 if session.ui.is_gui:
     # Allow any startup docking events to settle before taking a snapshot.

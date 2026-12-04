@@ -19,7 +19,7 @@ def ca(m, n):
     return m.find_residue(chain.chain_id, n + chain.existing_residues[0].number-116).find_atom('CA')
 assert np.linalg.norm(np.subtract(ca(r, 120).scene_coord, ca(r, 168).scene_coord)) > 60
 cmd = ('muttile models #' + ','.join(m.id_string for m,v in pairs) +
-       ' maps ' + ','.join(f'{m.atomspec}={v.atomspec}' for m,v in pairs) + ' mode all radius 3.5 site ')
+       ' maps ' + ','.join(f'{m.atomspec}={v.atomspec}' for m,v in pairs) + ' mode all site ')
 
 if demo:
     target = ca(r, 120)
@@ -46,13 +46,13 @@ for i,(g,center,extent,title) in enumerate(s.panels):
     pa = c.find_residue(a.residue.chain_id,a.residue.number).find_atom('CA')
     assert c.find_residue(a.residue.chain_id, ca(source,sites[1-col]).residue.number) is None
     assert source.atomspec in title and 'map '+volume.atomspec in title
-    assert v.data.full_data is volume.data and v.surfaces[0].triangle_mask.any()
+    assert v.data is not volume.data and len(v.surfaces[0].triangles)
     assert v.surfaces[0].level == volume.surfaces[0].level and not v.surfaces[0].show_mesh
     np.testing.assert_allclose(v.surfaces[0].rgba[3],.4)
     np.testing.assert_allclose(c.position*pa.coord, center, atol=2e-5)
     np.testing.assert_allclose(v.scene_position.inverse()*pa.scene_coord,
                                volume.scene_position.inverse()*a.scene_coord,atol=2e-5)
-    assert 0 < extent < 20  # Local fit is independent of distance to the second site.
+    assert 0 < extent < 30  # Local fit is independent of distance to the second site.
 
 def centers_in_window():
     w,h = s.view.window_size

@@ -1,5 +1,5 @@
 from Qt.QtCore import Qt, QLocale
-from Qt.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QDoubleSpinBox,
+from Qt.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QDoubleSpinBox, QSpinBox,
     QHBoxLayout, QLabel, QLineEdit, QListWidget, QPushButton, QTableWidget,
     QTableWidgetItem, QVBoxLayout, QHeaderView)
 from chimerax.atomic import AtomicStructure
@@ -8,7 +8,7 @@ from chimerax.core.tools import ToolInstance
 from chimerax.map import Volume
 from chimerax.ui import MainToolWindow
 from .cmd import originals, muttile, clear, active
-from .inputs import parse_sites
+from .inputs import DEFAULT_RADIUS, DEFAULT_FLANK, DEFAULT_MAP_RANGE, parse_sites
 
 
 def localized(english, chinese):
@@ -56,11 +56,23 @@ class MutTileTool(ToolInstance):
             button(localized("Remove site", "移除位点"), self.remove_site))
         self.radius = QDoubleSpinBox()
         self.radius.setRange(.1, 1000)
-        self.radius.setValue(5)
+        self.radius.setValue(DEFAULT_RADIUS)
         self.radius.setSuffix(" Å")
+        self.radius.setToolTip(localized("Select whole amino acids near any target atom, including other chains.", "按目标残基任一原子计距，选取各链中空间邻近的整氨基酸。"))
+        self.flank = QSpinBox()
+        self.flank.setRange(0, 1000)
+        self.flank.setValue(DEFAULT_FLANK)
+        self.flank.setToolTip(localized("Extend along each peptide segment until a chain end or break.", "沿每段肽链的两端延伸，遇链端或主链断点停止。"))
+        self.map_range = QDoubleSpinBox()
+        self.map_range.setRange(.1, 1000)
+        self.map_range.setValue(DEFAULT_MAP_RANGE)
+        self.map_range.setSuffix(" Å")
+        self.map_range.setToolTip(localized("Keep density within this distance of any displayed residue atom.", "保留距最终显示残基的任一原子在此范围内的密度。"))
+        row(QLabel(localized("Residue radius", "残基邻域半径")), self.radius,
+            QLabel(localized("Flank per end", "每端延伸残基数")), self.flank)
         self.all = QCheckBox(localized("Show all listed sites", "展示列表中全部位点"))
         self.all.setToolTip(localized("Tile a row per model and a column per site. Rotate and zoom around each residue.", "平铺时每个模型占一行，每个位点占一列。各格围绕自己的位点同步旋转和缩放。"))
-        row(QLabel(localized("Local radius", "局部半径")), self.radius, self.all)
+        row(QLabel(localized("Density range", "密度范围")), self.map_range, self.all)
         self.align, self.tile = QCheckBox(localized("Align with Matchmaker", "Matchmaker 对齐")), QCheckBox(localized("Tile", "平铺"))
         self.align.setChecked(True)
         self.tile.setChecked(True)
@@ -163,6 +175,7 @@ class MutTileTool(ToolInstance):
         pairs = ','.join(f"{m.atomspec}={v.atomspec}" for m, v in chosen)
         muttile(self.session, models=[m for m, _ in chosen], ref=self.ref.currentData(),
                 site=','.join(sites), maps=pairs, radius=self.radius.value(),
+                flank=self.flank.value(), map_range=self.map_range.value(),
                 align=self.align.isChecked(), tile=self.tile.isChecked(),
                 mode='all' if self.all.isChecked() else 'current',
                 hbonds=self.hb.isChecked(), contacts=self.cont.isChecked())

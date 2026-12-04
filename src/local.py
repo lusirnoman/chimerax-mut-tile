@@ -1,11 +1,10 @@
 """Resolve equivalent residues and make bounded views of the paired source grids."""
 import numpy as np
-from chimerax.atomic import Atom, Residues
+from chimerax.atomic import Atom, Residue, Residues
 from chimerax.core.errors import UserError
 from chimerax.geometry import find_close_points
 from chimerax.map import volume_from_grid_data
-from chimerax.map_data import GridSubregion
-from chimerax.surface.zone import surface_zone
+from chimerax.map_data import zone_masked_grid_data
 
 SURFACE_OPACITY = 0.40  # Alpha for the local density only (60% transparent).
 
@@ -41,22 +40,45 @@ def match_residue(reference, mobile, fitted, sequence):
     return None, 'no unique aligned residue within 3 Å'
 
 
-def crop_to_residues(copy, residues, radius):
-    atoms = copy.atoms
-    focus = Residues(residues).atoms
-    idx, _ = find_close_points(atoms.coords, focus.coords, radius)
-    near = atoms[idx].unique_residues.atoms
-    # Strip distant atoms from the display copy, after alignment and mapping are complete.
-    (atoms - near).delete()
-    # ChimeraX may bridge separated chain fragments when atoms are deleted.
+def site_neighborhoods(structure, site_keys, radius, flank):
+    """Resolve each site's complete residue set before deleting any atoms."""
+    # ChimeraX returns N-to-C runs, split at chain changes and missing backbone.
+    if not site_keys:
+        return {}
+    positions = {}
+    if flank:
+        for run, polymer_type in structure.polymers(structure.PMS_NEVER_CONNECTS):
+            if polymer_type == Residue.PT_AMINO:
+                segment = list(run)
+                positions.update((r, (segment, i)) for i, r in enumerate(segment))
+    atoms = structure.atoms
+    coords = atoms.coords
+    result = {}
+    for k in site_keys:
+        focus = lookup(structure, k)
+        hits, _ = find_close_points(coords, focus.atoms.coords, radius)
+        seeds = {r for r in atoms[hits].unique_residues if r.polymer_type == Residue.PT_AMINO}
+        keep = seeds | {focus}
+        for r in seeds:
+            if r in positions:
+                segment, i = positions[r]
+                keep.update(segment[max(0, i-flank):i+flank+1])
+        result[k] = {key(r) for r in keep}
+    return result
+
+
+def crop_to_residues(copy, keep):
+    near = Residues([lookup(copy, k) for k in keep]).atoms
+    (copy.atoms - near).delete()
     gaps = copy.pseudobond_group(copy.PBG_MISSING_STRUCTURE, create_type=None)
     if gaps is not None:
         gaps.display = False
-    return near, focus
+    return near
 
 
-def style_local(copy, residues, radius, accent):
-    near, focus = crop_to_residues(copy, residues, radius)
+def style_local(copy, mapped, keep, accent):
+    focus = Residues(mapped).atoms
+    near = crop_to_residues(copy, keep)
     copy.residues.ribbon_displays = False
     copy.residues.ring_displays = False
     near.displays = True
@@ -73,16 +95,14 @@ def style_local(copy, residues, radius, accent):
 
 
 def local_map(session, parent, source, aligned_pose, points, radius, levels, name):
-    # points are already in the original grid's XYZ frame. GridSubregion retains
-    # the source origin, voxel spacing, cell angles and axis rotation.
-    lo, hi, step = source.bounding_region(points, padding=radius + max(source.data.step),
-                                          step=(1, 1, 1), clamp=False)
-    size = np.array(source.data.size)
-    lo, hi = np.maximum(lo, 0), np.minimum(hi, size - 1)
-    if np.any(hi - lo < 1):
+    # Use the same voxel mask as "volume zone ... newMap true minimalBounds true".
+    # Points are in source-grid XYZ even when models have transformed parents.
+    lo, hi, _ = source.bounding_region(points, padding=radius, step=(1, 1, 1), clamp=False)
+    if np.any(np.maximum(lo, 0) > np.minimum(hi, np.array(source.data.size) - 1)):
         session.logger.warning(f"{name}: site outside paired map {source.atomspec}.")
         return None, False
-    grid = GridSubregion(source.data, lo, hi, step)
+    grid = zone_masked_grid_data(source.data, points, radius, minimal_bounds=True)
+    grid.name = name
     v = volume_from_grid_data(grid, session, style=None, open_model=False, show_dialog=False)
     session.models.add([v], parent=parent)
     v.name = name
@@ -92,10 +112,7 @@ def local_map(session, parent, source, aligned_pose, points, radius, levels, nam
     for level, rgba in levels:
         v.add_surface(level, (*rgba[:3], SURFACE_OPACITY))
     v.update_drawings()
-    present = False
-    for surf in v.surfaces:
-        surface_zone(surf, points, radius, auto_update=True)
-        present |= surf.triangles is not None and len(surf.triangles) > 0 and bool(np.any(surf.triangle_mask))
+    present = any(s.triangles is not None and len(s.triangles) for s in v.surfaces)
     if not present:
         session.logger.warning(f"{name}: no contour at this site at the source map level(s).")
     return v, present
@@ -181,10 +198,10 @@ def prepare(session, root, opts, index):
         slots = [([s], [k]) for s, k in zip(sites, row)] if split else [(sites, row)]
         populated = [j for j, (_, ks) in enumerate(slots) if any(k is not None for k in ks)]
         levels = contours(session, source) if populated else []
+        neighborhoods = site_neighborhoods(template, dict.fromkeys(k for k in row if k is not None),
+                                           opts['radius'], opts['flank'])
         if len(populated) > 1:
-            # Crop the full alignment copy to the union before making per-site copies.
-            residues = [lookup(template, k) for k in dict.fromkeys(row) if k is not None]
-            crop_to_residues(template, residues, opts['radius'])
+            crop_to_residues(template, set().union(*neighborhoods.values()))
         for j, (requested, slot_keys) in enumerate(slots):
             name = f"{m.atomspec} {m.name}"
             g = Model(name + ("  " + str(requested[0]) if split else ""), session)
@@ -201,7 +218,7 @@ def prepare(session, root, opts, index):
             c.scene_position = fitted_pose
             mapped = [lookup(c, k) for k in valid]
             center = np.asarray(anchor(mapped[0])) if opts['tile'] else overlay_center
-            extent, coverage = populate_panel(session, g, c, mapped, center, opts,
+            extent, coverage = populate_panel(session, g, c, mapped, neighborhoods, center, opts,
                     ACCENTS[i % len(ACCENTS)], source, map_pose, levels)
             names = ', '.join(f"{r.name} {r.chain_id}{r.number}{r.insertion_code.strip()}" for r in mapped)
             if split and valid[0] != tuple(requested[0]):
@@ -219,12 +236,14 @@ def lookup(structure, k):
     return structure.find_residue(k[0], k[1], k[2] or ' ')
 
 
-def populate_panel(session, group, copy, mapped, center, opts, color, source, pose, levels):
-    near, focus = style_local(copy, mapped, opts['radius'], color)
+def populate_panel(session, group, copy, mapped, neighborhoods, center, opts, color, source, pose, levels):
+    keep = set().union(*(neighborhoods[key(r)] for r in mapped))
+    near, focus = style_local(copy, mapped, keep, color)
     shown = 0
     for r in mapped:
-        points = pose.inverse() * r.atoms.scene_coords
-        _, has_data = local_map(session, group, source, pose, points, opts['radius'], levels,
+        zone_atoms = near if len(mapped) == 1 else Residues([lookup(copy, k) for k in neighborhoods[key(r)]]).atoms
+        points = pose.inverse() * zone_atoms.scene_coords
+        _, has_data = local_map(session, group, source, pose, points, opts['map_range'], levels,
                                 f"{source.atomspec} {r.name} /{r.chain_id}:{r.number}{r.insertion_code.strip()}")
         shown += int(has_data)
     neighbors = near - focus
@@ -236,7 +255,6 @@ def populate_panel(session, group, copy, mapped, center, opts, color, source, po
         from chimerax.hbonds.cmd import cmd_hbonds
         cmd_hbonds(session, focus, restrict=neighbors, inter_model=False, coordsets=False,
                    name='MutTile H-bonds', reveal=False)
-    extent = max(np.linalg.norm(near.scene_coords-center, axis=1).max()+1,
-                 np.linalg.norm(focus.scene_coords-center, axis=1).max()+opts['radius'])
+    extent = np.linalg.norm(near.scene_coords-center, axis=1).max() + max(1, opts['map_range'])
     coverage = '' if shown == len(mapped) else ('  [partial]' if shown else '  [no contour]')
     return extent, coverage
