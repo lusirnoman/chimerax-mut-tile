@@ -1,0 +1,26 @@
+[build-system]
+requires = ["ChimeraX-BundleBuilder>=1.4", "setuptools", "wheel"]
+build-backend = "chimerax.bundle_builder.cx_pep517"
+
+[project]
+name = "ChimeraX-MutTile"
+version = "0.3.0"
+description = "Compare registered experimental density maps at equivalent residue sites"
+readme = "README.md"
+dynamic = ["classifiers"]
+requires-python = ">=3.11"
+dependencies = ["ChimeraX-Core>=1.11", "ChimeraX-Atomic", "ChimeraX-Map", "ChimeraX-MapData", "ChimeraX-MatchMaker", "ChimeraX-Surface", "ChimeraX-Geometry", "ChimeraX-Graphics", "ChimeraX-Label", "ChimeraX-Hbonds", "ChimeraX-Clashes", "ChimeraX-UI", "numpy"]
+
+[tool.chimerax]
+min-session-version = 1
+max-session-version = 1
+module-name-override = "mut_tile"
+categories = ["Volume Data"]
+
+[tool.chimerax.command.muttile]
+category = "Volume Data"
+description = "Compare local structures and their paired density maps"
+
+[tool.chimerax.tool.MutTile]
+categories = ["General", "Volume Data"]
+description = "Tile model and density pairs at corresponding residue sites"

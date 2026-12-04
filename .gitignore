@@ -1,0 +1,26 @@
+# Python and bundle build products
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+*.whl
+*.zip
+.venv/
+.pytest_cache/
+.DS_Store
+# Session files, maps and locally exported structures
+*.cxs
+*.mrc
+*.mrcs
+*.map
+*.ccp4
+*.pdb
+*.cif
+*.mmcif
+*.log
+.env
+.env.*
+# Screenshots can contain names in both labels and PNG metadata.
+*.png
+!docs/images/synthetic-grid.png
