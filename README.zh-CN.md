@@ -4,6 +4,10 @@
 
 [English guide](README.md)
 
+## 开发与维护
+
+本插件主要由 Codex 开发。维护者个人精力有限，如遇 Bug，欢迎自行修复，也可以提交拉取请求（PR），让其他用户也能用上你的修复。
+
 ## 图形界面
 
 1. 在 ChimeraX 中打开要比较的结构和各自的 MRC、CCP4 等密度图。先确认每张图和它配对的结构已经贴合。MutTile 对齐的是不同结构，不能替代模型与 map 的拟合。
@@ -44,7 +48,7 @@ muttile clear
 发布的 wheel 是纯 Python ChimeraX bundle。在 ChimeraX 命令行中将带引号的路径替换为下载后的完整文件路径。
 
 ```text
-toolshed install "/完整路径/chimerax_muttile-0.3.0-py3-none-any.whl"
+toolshed install "/完整路径/chimerax_muttile-0.3.1-py3-none-any.whl"
 ```
 
 从仓库的 **Releases** 页面下载安装包。插件使用 ChimeraX 自带的 Python 环境。中文系统界面显示中文，其他系统界面显示英文。两个菜单入口均可打开同一面板。
@@ -62,3 +66,7 @@ devel build "path/to/source-folder"
 插件在当前 ChimeraX 会话中处理模型和 map，不含遥测、凭据或上传代码。局部视图和 Log 会显示当前模型名、位点和 map 编号。分享截图前请检查画面中的标签及图片元数据。ChimeraX 导出 PNG 时可能把本机账户名写入 Author 和 Copyright 字段。
 
 坐标变换、映射容差和场景恢复行为见 [SPEC.md](SPEC.md)。
+
+## 许可证
+
+MutTile 采用 [MIT 许可证](LICENSE)。UCSF ChimeraX 本体单独分发，使用时须遵守 [UCSF 的许可协议](https://github.com/RBVI/ChimeraX/blob/develop/License.md)。MutTile 的许可证不授予额外的 ChimeraX 使用权。

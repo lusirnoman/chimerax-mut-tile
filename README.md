@@ -8,12 +8,16 @@ Compare the density around corresponding residues across two or more structures.
 
 The example uses locally generated peptide models and synthetic maps.
 
+## Development and maintenance
+
+Codex did most of the development work on MutTile. The maintainer has limited time for bug fixes. If you find a bug, you are welcome to fix it in your own copy or submit a pull request so others can use the fix.
+
 ## Install
 
 Download the `.whl` file from this repository’s **Releases** page. In the **ChimeraX command line**, run the following, replacing the quoted argument with the path to the downloaded file. Paths may contain spaces.
 
 ```text
-toolshed install "path/to/chimerax_muttile-0.3.0-py3-none-any.whl"
+toolshed install "path/to/chimerax_muttile-0.3.1-py3-none-any.whl"
 ```
 
 Open **Tools → General → MutTile** or **Tools → Volume Data → MutTile**. Both entries open the same panel. The panel uses Chinese for Chinese system UI locales and English otherwise.
@@ -70,3 +74,7 @@ After installing the wheel, use a **separate empty ChimeraX session** for each i
 | `runscript "path/to/tests/demo.py"` | Opens an interactive two-model synthetic example. |
 
 The coordinate transforms and site-mapping tolerances are documented in [SPEC.md](SPEC.md) (Chinese).
+
+## License
+
+MutTile is distributed under the [MIT License](LICENSE). UCSF ChimeraX is distributed separately under [its own license](https://github.com/RBVI/ChimeraX/blob/develop/License.md). The MutTile license grants no additional rights to ChimeraX.

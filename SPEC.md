@@ -1,4 +1,4 @@
-# MutTile 0.3.0 开发规格
+# MutTile 0.3.1 开发规格
 
 工具安装后在 Tools → General 和 Tools → Volume Data 中均提供 MutTile 入口，两处均打开同一个面板。
 
