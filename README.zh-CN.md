@@ -73,4 +73,4 @@ devel build "path/to/source-folder"
 
 ## 许可证
 
-MutTile 采用 [MIT 许可证](LICENSE)。UCSF ChimeraX 本体单独分发，使用时须遵守 [UCSF 的许可协议](https://github.com/RBVI/ChimeraX/blob/develop/License.md)。MutTile 的许可证不授予额外的 ChimeraX 使用权。
+MutTile 采用 [MIT + NO CLAUDE 许可证（MITNC-1.0）](LICENSE)。UCSF ChimeraX 本体单独分发，使用时须遵守 [UCSF 的许可协议](https://github.com/RBVI/ChimeraX/blob/develop/License.md)。MutTile 的许可证不授予额外的 ChimeraX 使用权。

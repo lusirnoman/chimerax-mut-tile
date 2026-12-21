@@ -83,4 +83,4 @@ The coordinate transforms and site-mapping tolerances are documented in [SPEC.md
 
 ## License
 
-MutTile is distributed under the [MIT License](LICENSE). UCSF ChimeraX is distributed separately under [its own license](https://github.com/RBVI/ChimeraX/blob/develop/License.md). The MutTile license grants no additional rights to ChimeraX.
+MutTile is distributed under the [MIT + NO CLAUDE License (MITNC-1.0)](LICENSE). UCSF ChimeraX is distributed separately under [its own license](https://github.com/RBVI/ChimeraX/blob/develop/License.md). The MutTile license grants no additional rights to ChimeraX.
