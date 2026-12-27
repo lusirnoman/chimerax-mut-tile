@@ -146,8 +146,16 @@ class MutTileTool(ToolInstance):
         self.sites.setCurrentRow(self.sites.count()-1)
 
     def remove_site(self):
-        if self.sites.currentRow() >= 0:
-            self.sites.takeItem(self.sites.currentRow())
+        row = self.sites.currentRow()
+        if row >= 0:
+            # Qt emits currentRowChanged before takeItem has removed the row.
+            blocked = self.sites.blockSignals(True)
+            try:
+                self.sites.takeItem(row)
+            finally:
+                self.sites.blockSignals(blocked)
+            if self.sites.count() and not blocked:
+                self.on_change()
         if self.sites.count() == 0:
             clear(self.session)
             self.status.clear()
