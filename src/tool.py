@@ -138,12 +138,20 @@ class MutTileTool(ToolInstance):
 
     def add_sites(self):
         new = parse_sites(self.entry.text())
-        present = {self.sites.item(i).text() for i in range(self.sites.count())}
-        for s in new:
-            if str(s) not in present:
-                self.sites.addItem(str(s))
+        count = self.sites.count()
+        rows = {self.sites.item(i).text(): i for i in range(count)}
+        for site in new:
+            label = str(site)
+            if label not in rows:
+                rows[label] = self.sites.count()
+                self.sites.addItem(label)
         self.entry.clear()
-        self.sites.setCurrentRow(self.sites.count()-1)
+        selected = rows[str(new[0])]
+        if selected != self.sites.currentRow():
+            self.sites.setCurrentRow(selected)
+        elif self.sites.count() != count and self.all.isChecked():
+            # Appending sites with the same selection emits no Qt row change.
+            self.on_change()
 
     def remove_site(self):
         row = self.sites.currentRow()
