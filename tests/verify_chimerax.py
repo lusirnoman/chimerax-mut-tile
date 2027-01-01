@@ -137,9 +137,20 @@ def verify():
                 it.setCheckState(Qt.CheckState.Checked)
                 v = a if model is r else b
                 box.setCurrentIndex(next(i for i in range(box.count()) if box.itemData(i) is v))
+        tool.entry.setText('/A:120')
+        tool.add_sites()
+        # Extending the list without changing the selection must update command navigation.
         tool.entry.setText('/A:120,/A:121')
         tool.add_sites()
+        assert '/A:120' in tool.status.text()
+        run(session, 'muttile next')
+        assert str(s.options['sites'][s.index]) == '/A:121'
+        run(session, 'muttile prev')
+        assert str(s.options['sites'][s.index]) == '/A:120'
         tool.navigate(-1)
+        assert '/A:121' in tool.status.text()
+        tool.navigate(1)
+        assert '/A:120' in tool.status.text()
         tool.radius.setValue(4.5)
         tool.flank.setValue(2)
         tool.map_range.setValue(3.0)

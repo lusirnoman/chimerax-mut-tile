@@ -35,15 +35,22 @@ class TestSiteList(unittest.TestCase):
         self.assertEqual([sites.item(i).text() for i in range(sites.count())],
                          ["/A:3", "/B:4", "/A:5", "/B:6"])
 
-    def test_expanding_all_sites_refreshes_with_unchanged_selection(self):
-        tool = SimpleNamespace(sites=QListWidget(), entry=QLineEdit(), all=QCheckBox(), on_change=Mock())
-        tool.sites.addItem("/A:1")
-        tool.sites.setCurrentRow(0)
-        tool.all.setChecked(True)
-        tool.entry.setText("A:1,A:2")
-        tool.sites.currentRowChanged.connect(lambda _: tool.on_change())
-        MutTileTool.add_sites(tool)
-        tool.on_change.assert_called_once_with()
+    def test_expanding_sites_refreshes_with_unchanged_selection(self):
+        for show_all in (False, True):
+            with self.subTest(show_all=show_all):
+                tool = SimpleNamespace(sites=QListWidget(), entry=QLineEdit(), all=QCheckBox(), on_change=Mock())
+                tool.sites.addItem("/A:1")
+                tool.sites.setCurrentRow(0)
+                tool.all.setChecked(show_all)
+                tool.sites.currentRowChanged.connect(lambda _: tool.on_change())
+                tool.entry.setText("A:1,A:2")
+                MutTileTool.add_sites(tool)
+                self.assertEqual(tool.sites.currentRow(), 0)
+                tool.on_change.assert_called_once_with()
+                # Re-entering the same list must not rebuild the comparison.
+                tool.entry.setText("A:1,A:2")
+                MutTileTool.add_sites(tool)
+                tool.on_change.assert_called_once_with()
 
     def test_removal_refreshes_once_with_only_the_remaining_sites(self):
         for index in range(3):

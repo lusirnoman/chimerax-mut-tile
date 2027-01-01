@@ -149,8 +149,8 @@ class MutTileTool(ToolInstance):
         selected = rows[str(new[0])]
         if selected != self.sites.currentRow():
             self.sites.setCurrentRow(selected)
-        elif self.sites.count() != count and self.all.isChecked():
-            # Appending sites with the same selection emits no Qt row change.
+        elif self.sites.count() != count:
+            # No row change signal, but next/prev need the new sites in both modes.
             self.on_change()
 
     def remove_site(self):
